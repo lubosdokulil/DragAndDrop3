@@ -1,0 +1,101 @@
+﻿@page "/"
+
+<h3>Seznam úkolů</h3>
+
+<div class="container d-flex gap-4">
+    <!-- Seznam úkolů k vyřízení, povolené dragover a v momentě upuštění zavolá metodu VlozitDoVyrizeni() -->
+    <div class="drop-zone" ondragover="event.preventDefault();" @ondrop="VlozitDoVyrizeni">
+
+        <h4>K vyřízení</h4>
+
+        <!-- Výpis všech úkolů, které ještě nejsou zpracovány -->
+        @foreach (var ukol in ukolyKeZpracovani)
+        {
+            <!-- Povolení draggable, volání funkce ZahajitPresun() -->
+            <div class="draggable-item" draggable="true" @ondragstart="() => ZahajitPresun(ukol)">
+                @ukol.Nazev
+            </div>
+        }
+    </div>
+
+    <!-- Seznam hotových úkolů, povolené dragover a v momentě upuštění zavolá metodu VlozitDoHotovo() -->
+    <div class="drop-zone" ondragover="event.preventDefault();" @ondrop="VlozitDoHotovo">
+
+        <h4>Hotovo</h4>
+
+        <!-- Výpis všech úkolů, které jsou v seznamu hotovo -->
+        @foreach (var ukol in hotoveUkoly)
+        {
+            <!-- Povolení draggable, volání funkce ZahajitPresun() -->
+            <div class="draggable-item" draggable="true" @ondragstart="() => ZahajitPresun(ukol)">
+                @ukol.Nazev
+            </div>
+        }
+    </div>
+
+</div>
+
+<style>
+    /* CSS styl cílové oblasti pro upuštění prvků */
+    .drop-zone {
+        width: 300px;
+        min-height: 400px; /* Zajišťuje, že oblast nezmizí a půjde do ní kliknout, i když je kolekce prázdná */
+        border: 2px dashed #ccc; /* Přerušovaná čára vizuálně naznačuje zónu pro vložení */
+        padding: 20px;
+        background-color: #f9f9f9;
+    }
+    .draggable-item {
+        /* CSS styl samotného úkolu */
+        padding: 10px;
+        margin-bottom: 10px;
+        background-color: #007bff;
+        color: white;
+        cursor: grab; /* Změna kurzoru na symbol ruky, který uživateli indikuje možnost uchopení */
+        border-radius: 5px;
+    }
+</style>
+
+@code {
+    // Kolekce pro oba sloupce (sjednoceno na Models.Ukol)
+    List<Models.Ukol> ukolyKeZpracovani = new List<Models.Ukol>
+    {
+        new Models.Ukol { Nazev = "Napsat mail" },
+        new Models.Ukol { Nazev = "Nakoupit" },
+        new Models.Ukol { Nazev = "Uklidit" },
+        new Models.Ukol { Nazev = "Vyvenčit psa" }
+    };
+
+    List<Models.Ukol> hotoveUkoly = new List<Models.Ukol>();
+
+    // Pomocná proměnná pro právě přenášený objekt (nullable a privátní)
+    private Models.Ukol? prenasenyUkol;
+
+    // Metoda volaná při začátku tažení (@ondragstart)
+    void ZahajitPresun(Models.Ukol ukol)
+    {
+        prenasenyUkol = ukol;
+    }
+
+    // Metoda volaná při upuštění do "Hotovo" (@ondrop)
+    void VlozitDoHotovo()
+    {
+        // Ochrana proti null
+        if (prenasenyUkol != null && !hotoveUkoly.Contains(prenasenyUkol))
+        {
+            hotoveUkoly.Add(prenasenyUkol);
+            ukolyKeZpracovani.Remove(prenasenyUkol);
+            prenasenyUkol = null; // Reset
+        }
+    }
+
+    // Metoda volaná při upuštění zpět do "K vyřízení" (@ondrop)
+    void VlozitDoVyrizeni()
+    {
+        if (prenasenyUkol != null && !ukolyKeZpracovani.Contains(prenasenyUkol))
+        {
+            ukolyKeZpracovani.Add(prenasenyUkol);
+            hotoveUkoly.Remove(prenasenyUkol);
+            prenasenyUkol = null; // Reset
+        }
+    }
+}
